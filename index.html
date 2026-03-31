@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Colinérgicos</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; text-align:center; }
+.container { max-width:650px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+input, button { padding:10px; margin:8px; }
+button { cursor:pointer; border:none; border-radius:6px; background:#4CAF50; color:white; }
+button:hover { opacity:0.9; }
+#skip { background:#f39c12; }
+#next { background:#3498db; }
+.correct { color:green; font-weight:bold; }
+.incorrect { color:red; font-weight:bold; }
+#timer { font-size:18px; font-weight:bold; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🧠 Quiz Colinérgicos</h2>
+
+<div id="start">
+<input id="name" placeholder="Tu nombre">
+<br>
+<button id="startBtn">Iniciar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<p id="timer"></p>
+<p id="question"></p>
+
+<input id="answer" placeholder="Escribe tu respuesta">
+<br>
+
+<button id="submit">Responder</button>
+<button id="skip">No estoy seguro</button>
+
+<p id="feedback"></p>
+<button id="next" style="display:none;">Siguiente</button>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let questions = [
+
+{q:"Agonista muscarínico directo que activa receptores M3 produciendo miosis y aumento de secreciones, usado en glaucoma", a:["pilocarpina"]},
+
+{q:"Fármaco colinérgico que actúa sobre receptores muscarínicos y se usa para estimular vaciamiento vesical", a:["betanecol","bethanechol"]},
+
+{q:"Inhibidor reversible de acetilcolinesterasa que aumenta acetilcolina y se usa en miastenia gravis", a:["neostigmina"]},
+
+{q:"Fármaco que cruza barrera hematoencefálica inhibiendo acetilcolinesterasa y se usa en Alzheimer", a:["donepezilo"]},
+
+{q:"Inhibidor irreversible de acetilcolinesterasa que produce acumulación de acetilcolina generando crisis colinérgica", a:["organofosforados","organofosforado"]},
+
+{q:"Antídoto que reactiva acetilcolinesterasa fosforilada en intoxicación por organofosforados", a:["pralidoxima"]},
+
+{q:"Fármaco que bloquea receptores muscarínicos produciendo midriasis y taquicardia, usado como antídoto en intoxicación colinérgica", a:["atropina"]},
+
+{q:"Agonista nicotínico que estimula ganglios autónomos y puede causar hipertensión y taquicardia", a:["nicotina"]},
+
+{q:"Inhibidor de acetilcolinesterasa que se usa en enfermedad de Alzheimer y aumenta neurotransmisión colinérgica central", a:["rivastigmina"]},
+
+{q:"Fármaco que aumenta acetilcolina y puede causar efectos adversos como diarrea, broncoconstricción y bradicardia", a:["neostigmina","fisostigmina"]},
+
+{q:"Agonista muscarínico que aumenta secreción salival en pacientes con xerostomía", a:["pilocarpina"]},
+
+{q:"Fármaco que inhibe acetilcolinesterasa y puede atravesar SNC, usado en intoxicación por anticolinérgicos", a:["fisostigmina"]},
+
+{q:"Sustancia que inhibe acetilcolinesterasa produciendo acumulación de acetilcolina y síntomas como salivación, diarrea y broncoespasmo", a:["organofosforados"]},
+
+{q:"Fármaco que actúa sobre receptores M3 aumentando contracción del músculo liso vesical", a:["betanecol","bethanechol"]},
+
+{q:"Fármaco que revierte bloqueo neuromuscular no despolarizante aumentando acetilcolina", a:["neostigmina"]},
+
+{q:"Agonista colinérgico directo que produce broncoconstricción al activar receptores muscarínicos", a:["pilocarpina"]},
+
+{q:"Fármaco que aumenta acetilcolina central mejorando función cognitiva en Alzheimer", a:["donepezilo","rivastigmina"]},
+
+{q:"Inhibidor de acetilcolinesterasa que no cruza SNC y se usa en miastenia gravis", a:["neostigmina"]},
+
+{q:"Fármaco que causa efectos colinérgicos excesivos por inhibición irreversible de acetilcolinesterasa", a:["organofosforados"]},
+
+{q:"Agonista colinérgico que produce miosis y disminución de presión intraocular", a:["pilocarpina"]},
+
+{q:"Fármaco que bloquea receptores muscarínicos y reduce secreciones en cirugía", a:["atropina"]},
+
+{q:"Fármaco que aumenta acetilcolina y puede causar crisis colinérgica en sobredosis", a:["neostigmina","fisostigmina"]},
+
+{q:"Fármaco que reactiva acetilcolinesterasa antes del envejecimiento del complejo fosforilado", a:["pralidoxima"]}
+
+];
+
+let selected = [];
+let index = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+let answered = false;
+
+function normalize(text){
+return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function startQuiz(){
+let name = document.getElementById("name").value;
+if(!name) return alert("Ingresa tu nombre");
+
+localStorage.setItem("name", name);
+
+selected = questions.sort(()=>0.5-Math.random()).slice(0,10);
+index = 0;
+score = 0;
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+loadQuestion();
+}
+
+function loadQuestion(){
+answered = false;
+timeLeft = 60;
+
+document.getElementById("answer").value="";
+document.getElementById("answer").disabled=false;
+document.getElementById("feedback").innerHTML="";
+document.getElementById("next").style.display="none";
+
+document.getElementById("progress").innerText=`Pregunta ${index+1}/10`;
+document.getElementById("question").innerText=selected[index].q;
+
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer = setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText=`⏱️ ${timeLeft}s`;
+
+if(timeLeft<=0){
+clearInterval(timer);
+handleAnswer(null,true);
+}
+},1000);
+}
+
+function handleAnswer(userAnswer, timeout=false){
+if(answered) return;
+answered = true;
+clearInterval(timer);
+
+document.getElementById("answer").disabled = true;
+
+let correctAnswers = selected[index].a.map(a=>normalize(a));
+let user = normalize(userAnswer || "");
+
+let isCorrect = correctAnswers.includes(user);
+
+let points = isCorrect ? Math.round((timeLeft/60)*10) : 0;
+score += points;
+
+let feedback = "";
+
+if(timeout){
+feedback = `❌ Tiempo agotado (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}else if(userAnswer===null){
+feedback = `❌ 0 pts<br>Respuesta: ${correctAnswers[0]}`;
+}else if(isCorrect){
+feedback = `✅ Correcto (+${points})`;
+}else{
+feedback = `❌ Incorrecto (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}
+
+document.getElementById("feedback").innerHTML=feedback;
+document.getElementById("next").style.display="block";
+}
+
+function nextQuestion(){
+index++;
+if(index<10){
+loadQuestion();
+}else{
+endQuiz();
+}
+}
+
+function endQuiz(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let name = localStorage.getItem("name");
+let record = {name, score, date:new Date().toISOString(), tema:"colinergicos"};
+
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+history.push(record);
+localStorage.setItem("history", JSON.stringify(history));
+
+document.getElementById("result").innerHTML = `
+<h3>🎯 Puntaje: ${score}/100</h3>
+<button onclick="location.reload()">Reintentar</button>
+`;
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("submit").addEventListener("click", ()=>handleAnswer(document.getElementById("answer").value));
+document.getElementById("skip").addEventListener("click", ()=>handleAnswer(null));
+document.getElementById("next").addEventListener("click", nextQuestion);
+
+});
+</script>
+
+</body>
+</html>
